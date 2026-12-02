@@ -13,7 +13,7 @@ import { caseLayout, effectiveLid, flatFrame, heldByLid } from './layout';
 import type { Message } from './message';
 import { SPLIT_OFFSET, partingZ, skirtSolid, splitAtParting } from './parting';
 import { plateOf, shapeSpec } from './shape';
-import { outerSolid, shellSolid } from './shell';
+import { innerSolid, outerSolid, shellSolid } from './shell';
 import type { Support } from './standoffs';
 import { SINK, cylinder, fromCeiling, rails, roundSegments, standoffs, upsideDown } from './standoffs';
 import { railsForPrint, screwedRails } from './railSolids';
@@ -25,8 +25,7 @@ import { clampBars, clampPosts } from './clampSolids';
 import { cuttersSolid } from './cut';
 import { postSpots } from './fastening';
 import { postSolids, snapSolids } from './lip';
-import { headLimits } from './lidPosts';
-import { headSeat } from './lidSpec';
+import { headLimits, seatedLid } from './lidPosts';
 import { openingPolygon } from './opening';
 import { loftSlice } from './section';
 import { extraCutters } from './cutters';
@@ -251,16 +250,20 @@ export function buildCase(
     onStage(BUILD_STAGES[4]);
     if (lid.fastening !== 'snaps') {
       const upper = loftSlice(spec.inner, spec.innerCut, frame, -plate - lid.fit, segments);
-      const spots = postSpots(opening, lid, shape.wall);
+      const spots = postSpots(opening, lid, shape.wall, plate);
       // a head's seat never reaches the lid's edge, whatever a file asks for
-      const limits = headLimits(spots, shape, dims, lid);
-      const seated = { ...lid, head: { d: Math.min(headSeat(lid).d, limits.d), depth: lid.head.depth } };
+      const seated = seatedLid(lid, headLimits(spots, shape, dims, lid));
       const posts = postSolids(csg, scope, spots, opening, upper, frame, zp, plate, seated, segments);
       if (posts) {
         if (skirt) skirt = scope.keep(skirt.subtract(posts.skirtClearance));
         const material = scope.keep(scope.keep(posts.posts.intersect(outer)).subtract(lidSolid));
         body = scope.keep(scope.keep(body.add(material)).subtract(posts.postHoles));
         if (posts.lidBosses) lidSolid = scope.keep(lidSolid.add(posts.lidBosses));
+        // a sunk head's boss reaches up into the lid's rounded zone: half a wall into the walls, never through them
+        if (posts.headBosses) {
+          const walls = innerSolid(csg, scope, spec, segments, -Math.min(shape.wall, shape.floor) / 2);
+          lidSolid = scope.keep(lidSolid.add(scope.keep(posts.headBosses.intersect(walls))));
+        }
       }
       if (skirt) lidSolid = scope.keep(lidSolid.add(skirt));
       // the holes last: the skirt reaches up into the plate, and added after

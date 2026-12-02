@@ -485,6 +485,39 @@ const STATES: Record<string, AppState> = {
       nut: { kind: 'nyloc', place: 'surface' },
     },
   }),
+  // S3: short bolts and screws, their heads sunk into bosses (plans/PLAN-SHORT-SCREWS.md)
+  'short-bolts-sunk-head': sanitizeState({
+    ...defaultState(),
+    lid: {
+      ...defaultState().lid,
+      fastening: 'through',
+      screw: { size: 'M3', hole: 'tap', head: 'countersunk' },
+      screwLength: 16,
+      sink: 'head',
+    },
+  }),
+  'short-bolts-cylinder-both': sanitizeState({
+    ...defaultState(),
+    shape: { ...defaultState().shape, kind: 'cylinder' },
+    lid: {
+      ...defaultState().lid,
+      face: 'bottom',
+      fastening: 'through',
+      screw: { size: 'M3', hole: 'tap', head: 'counterbore' },
+      screwLength: 20,
+      sink: 'both',
+    },
+  }),
+  'screws-sunk-counterbore-long': sanitizeState({
+    ...defaultState(),
+    lid: {
+      ...defaultState().lid,
+      fastening: 'screws',
+      screw: { size: 'M3', hole: 'insert', head: 'counterbore' },
+      head: { d: null, depth: 4 },
+      screwLength: 16,
+    },
+  }),
 };
 
 function part(mesh: SurfaceMesh): PartEntry {

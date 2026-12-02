@@ -72,6 +72,17 @@ export type MessageCode =
   | 'info.standsOnNuts'
   | 'warn.boltTooLong'
   | 'warn.nutOverEdge'
+  | 'info.boltHeadsSunk'
+  | 'warn.boltTooShort'
+  | 'warn.boltSticksOut'
+  // lid screws of a length (lidPosts)
+  | 'info.lidScrews.tap'
+  | 'info.lidScrews.insert'
+  | 'info.lidScrews.nut'
+  | 'info.lidScrewsNone'
+  | 'info.lidScrewsYours'
+  | 'warn.screwTooShort'
+  | 'warn.screwTooLong'
   // extras
   | 'warn.fanTooBig'
   | 'warn.keyholeNearStandoff'

@@ -129,7 +129,7 @@ describe('screw posts', () => {
   ] as const)('%s, lid %s: a post under every lid hole, its hole open, the lid hole through', (kind, face) => {
     const state = stateFor(kind, face, 'screws', { screw: { size: 'M3', hole: 'tap', head: 'counterbore' } });
     const g = lidGeometry(state);
-    const spots = postSpots(g.opening, g.lid, state.shape.wall);
+    const spots = postSpots(g.opening, g.lid, state.shape.wall, g.plate);
     expect(spots).toHaveLength(4);
     const built = buildCase(csg, state, 8);
     const body = toManifold(csg, built.body, { merge: true });
@@ -165,7 +165,7 @@ describe('screw posts', () => {
     const g = lidGeometry(rounded);
     const body = toManifold(csg, buildCase(csg, rounded, 8).body);
     const z = g.zp - POST_LEN / 2;
-    for (const spot of postSpots(g.opening, g.lid, rounded.shape.wall)) {
+    for (const spot of postSpots(g.opening, g.lid, rounded.shape.wall, g.plate)) {
       const along = Math.hypot(spot.anchor[0] - spot.centre[0], spot.anchor[1] - spot.centre[1]);
       const dir = [(spot.anchor[0] - spot.centre[0]) / along, (spot.anchor[1] - spot.centre[1]) / along];
       // between the boss and the wall, on the diagonal: solid
@@ -184,7 +184,7 @@ describe('screw posts', () => {
     for (const face of ['top', 'bottom', 'left', 'front']) {
       const base = defaultState();
       const g = lidGeometry(sanitizeState({ ...base, lid: { ...base.lid, face, fastening: 'screws' } }));
-      const spots = postSpots(g.opening, g.lid, 2);
+      const spots = postSpots(g.opening, g.lid, 2, g.plate);
       expect(postCollisions(spots, g.frame, g.zp, g.plate, g.lid, g.layout.boards), face).toEqual([]);
     }
   });
@@ -194,7 +194,7 @@ describe('screw posts', () => {
     const g = lidGeometry(sanitizeState({ ...base, lid: { ...base.lid, fastening: 'screws' } }));
     // squeeze: the same posts, a board moved right into the corner
     const board = { ...g.layout.boards[0], outline: { x0: 1, y0: 1, x1: 50, y1: 50 } };
-    const spots = postSpots(g.opening, g.lid, 2);
+    const spots = postSpots(g.opening, g.lid, 2, g.plate);
     expect(postCollisions(spots, g.frame, g.zp, g.plate, g.lid, [board]).map((m) => m.code)).toContain('warn.postHitsBoard');
   });
 });
@@ -216,7 +216,7 @@ describe('magnets', () => {
   ] as const)('%s, lid %s, %s: a pocket in every post and one facing it in the lid, flush, the lid closed over it', (kind, face, size) => {
     const state = stateFor(kind, face, 'magnets', { magnet: { size, fit: 0.2 } });
     const g = lidGeometry(state);
-    const spots = postSpots(g.opening, g.lid, state.shape.wall);
+    const spots = postSpots(g.opening, g.lid, state.shape.wall, g.plate);
     expect(spots).toHaveLength(4);
     const pockets = magnetPockets(g.lid, g.plate);
     const magnet = MAGNETS[size];
@@ -251,7 +251,7 @@ describe('magnets', () => {
     ).dims;
     expect(magnets.w).toBeGreaterThan(screws.w);
     const g = lidGeometry(sanitizeState({ ...base, lid: { ...base.lid, fastening: 'magnets', magnet: { size: '10x3', fit: 0.2 } } }));
-    const spots = postSpots(g.opening, g.lid, base.shape.wall);
+    const spots = postSpots(g.opening, g.lid, base.shape.wall, g.plate);
     expect(postCollisions(spots, g.frame, g.zp, g.plate, g.lid, g.layout.boards)).toEqual([]);
   });
 });
@@ -274,7 +274,7 @@ describe('fastening around openings', () => {
     const base = defaultState();
     const right = sanitizeState({ ...base, lid: { ...base.lid, face: 'right', fastening: 'screws' } });
     const g = lidGeometry(right);
-    const spots = postSpots(g.opening, g.lid, 2);
+    const spots = postSpots(g.opening, g.lid, 2, g.plate);
     const messages = postsInOpenings(spots, g.frame, g.zp, g.plate, g.lid, portCutters(g.layout, g.shape));
     expect(messages.length).toBeGreaterThan(0);
   });
@@ -332,7 +332,7 @@ describe('head seats keep inside the lid', () => {
     const limit = headLimitsOf(withHead(12)).d;
     expect(limit).toBeLessThan(12);
     expect(limit).toBeGreaterThan(SCREWS.M3.headD);
-    const asked = validateMesh(buildCase(csg, withHead(12, 2.4), 12).lid);
+    const asked = validateMesh(buildCase(csg, withHead(12, 1.4), 12).lid);
     const capped = validateMesh(buildCase(csg, withHead(limit, 1.4), 12).lid);
     expect(asked.watertight).toBe(true);
     expect(asked.degenerateTriangles).toBe(0);

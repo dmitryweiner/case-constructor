@@ -47,7 +47,9 @@ Known limits of the current version:
   standoff, a rail, a port opening, a through bolt's column or its nut); a
   dense board can leave a face with few vents.
 - Through bolts' recessed pockets (the nut + 0.4 mm) wait for a printed
-  test, like the other fits.
+  test, like the other fits; so do the sunk heads' wells (the seat + 0.4
+  mm) and the 0.6 mm floor under them in a boss, and the lid screws' grip
+  (1.5 diameters) behind the lengths the panel names.
 - A fan larger than the flat part of its face still cuts through the rim; the
   panel warns.
 - Printed screws and their threads, magnet pockets and closed keyholes wait

@@ -810,15 +810,16 @@ await app.run(
     await setRange('lid_headD', 7);
     await expectWatertight('fastening:head:countersunk-7');
     await page.click('#lid_head_counterbore');
-    // the sliders stop at what the lid takes: the plate less 0.6 mm, a wall to the lid's edge
-    await setRange('lid_headDepth', 5);
-    await expectWatertight('fastening:head:counterbore-deep');
-    const deepest = await page.evaluate(() => window.__case.state().lid.head.depth);
-    if (!(deepest > 1 && deepest < 2)) errors.push(`[head] the counterbore depth went to ${deepest} on a 2 mm plate`);
+    // the diameter's slider stops a wall short of the lid's edge
     await setRange('lid_headD', 16);
     await expectWatertight('fastening:head:widest');
     const widest = await page.evaluate(() => window.__case.state().lid.head.d);
     if (!(widest > 5.5 && widest < 12)) errors.push(`[head] the head seat went to ${widest} mm`);
+    // deeper than the 2 mm plate the counterbore takes a boss under it (plans/PLAN-SHORT-SCREWS.md)
+    await setRange('lid_headDepth', 5);
+    await expectWatertight('fastening:head:counterbore-deep');
+    const deepest = await page.evaluate(() => window.__case.state().lid.head.depth);
+    if (deepest !== 5) errors.push(`[head] the counterbore depth went to ${deepest}, not 5 under a 2 mm plate`);
     await page.click('#lid_headReset');
     if (await page.locator('#lid_headReset').isVisible()) errors.push('[head] the reset button stays after a reset');
     if (Number(await page.locator('#lid_headD').inputValue()) !== 5.5) errors.push('[head] the reset does not bring the pan head back');
@@ -896,6 +897,30 @@ await app.run(
     await page.click('#case_kind_box');
     if ((await page.locator('#messages').textContent()).includes('holds on screws'))
       errors.push('[through] the screws note stays on a box with a top lid');
+    // short bolts and screws (plans/PLAN-SHORT-SCREWS.md): the user's length, the head or the nut
+    // sunk, too short; lid screws named, the user's going into deeper holes
+    label('fastening:short');
+    await page.click('#lid_fastening_through');
+    if (await page.locator('#lid_sink_head').isVisible()) errors.push('[short] the sink is offered with auto');
+    await page.selectOption('#lid_screwLength', '16');
+    for (const sink of ['nut', 'both', 'head']) {
+      await page.click(`#lid_sink_${sink}`);
+      await expectWatertight(`fastening:short:${sink}`);
+    }
+    if (!(await page.locator('#messages').textContent()).includes('deep in wells')) errors.push('[short] no note on the sunk heads');
+    await page.click('#tabLid');
+    await exportStl('short:lid');
+    await page.click('#tabBoth');
+    await page.selectOption('#lid_screwLength', '4');
+    if (!(await page.locator('#messages').textContent()).includes('too short')) errors.push('[short] no warning on 4 mm bolts');
+    await page.selectOption('#lid_screwLength', 'auto');
+    if ((await page.locator('#messages').textContent()).includes('deep in wells')) errors.push('[short] the heads stay sunk with auto');
+    await page.click('#lid_fastening_screws');
+    if (!(await page.locator('#messages').textContent()).includes('Lid screws:')) errors.push('[short] no note on which screws to buy');
+    await page.selectOption('#lid_screwLength', '16');
+    await expectWatertight('fastening:short:screws');
+    if (!(await page.locator('#messages').textContent()).includes('into its post')) errors.push('[short] no note on the screws’ grip');
+    await page.selectOption('#lid_screwLength', 'auto');
     await page.click('#lid_fastening_snaps');
     await setRange('case_edgeR', 4);
     await expectWatertight('fastening:snaps:fillet');

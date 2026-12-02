@@ -12,6 +12,7 @@ import {
   NUT_CLEARANCE,
   NYLOC_NUT_H,
   SCREWS,
+  SCREW_LENGTHS,
   THROUGH_CLEARANCE,
   bossDiameter,
   defaultFastener,
@@ -33,6 +34,9 @@ export type NutKind = (typeof NUT_KINDS)[number];
 /** in a hex pocket in the far face, or standing on it */
 export const NUT_PLACES = ['recessed', 'surface'] as const;
 export type NutPlace = (typeof NUT_PLACES)[number];
+/** Where a short through bolt's missing length goes: the head down a well in the lid, the nut deeper into its pocket, or half each. */
+export const SINKS = ['head', 'nut', 'both'] as const;
+export type Sink = (typeof SINKS)[number];
 
 export interface LidState {
   /** the face the lid is built on: the chosen one, or an allowed one when the shape cannot have it */
@@ -45,6 +49,10 @@ export interface LidState {
   screw: FastenerSpec;
   /** the screw head's seat in the lid plate: the user's diameter and counterbore depth, or null = from the tables */
   head: { d: number | null; depth: number | null };
+  /** the length of the screws or through bolts the user has (one of SCREW_LENGTHS), or null = the app picks it */
+  screwLength: number | null;
+  /** through bolts of the user's length with a recessed nut: which end sinks when they are short */
+  sink: Sink;
   /** magnets: the disc size and what its pocket adds to its diameter, mm */
   magnet: { size: MagnetSize; fit: number };
   /** printed screws: the thread size and the radial clearance of its hole, mm */
@@ -69,6 +77,8 @@ export function defaultLid(): LidState {
     fastening: 'snaps',
     screw: { ...defaultFastener('M3'), head: 'counterbore' },
     head: { d: null, depth: null },
+    screwLength: null,
+    sink: 'head',
     magnet: { size: '6x3', fit: 0.2 },
     thread: { size: 'P6', fit: 0.35 },
     nut: { kind: 'hex', af: null, h: null, place: 'recessed' },
@@ -182,6 +192,8 @@ export function sanitizeLid(raw: unknown, kind: ShapeKind): LidState {
   const nutRec = typeof nut === 'object' && nut !== null ? nut : {};
   const nutKind: unknown = Reflect.get(nutRec, 'kind');
   const nutPlace: unknown = Reflect.get(nutRec, 'place');
+  const screwLength: unknown = Reflect.get(r, 'screwLength');
+  const sink: unknown = Reflect.get(r, 'sink');
   const allowed = lidFaces(kind);
   return {
     face: isFace(face) && allowed.includes(face) ? face : allowed[0],
@@ -194,6 +206,9 @@ export function sanitizeLid(raw: unknown, kind: ShapeKind): LidState {
       d: optionalNum(Reflect.get(headRec, 'd'), HEAD_D_MIN, HEAD_D_MAX),
       depth: optionalNum(Reflect.get(headRec, 'depth'), HEAD_DEPTH_MIN, HEAD_DEPTH_MAX),
     },
+    // a length off the list (a file's 14 mm) is not one the panel can show: auto
+    screwLength: SCREW_LENGTHS.find((one) => one === screwLength) ?? null,
+    sink: SINKS.find((one) => one === sink) ?? d.sink,
     magnet: {
       size: isMagnetSize(magnetSize) ? magnetSize : d.magnet.size,
       fit: clampNum(Reflect.get(magnetRec, 'fit'), 0, 0.5, d.magnet.fit),
@@ -216,13 +231,29 @@ export function sanitizeLid(raw: unknown, kind: ShapeKind): LidState {
   };
 }
 
-/** Outer diameter of a corner post: around the screw's hole, a magnet's pocket, a printed thread or a through bolt's hole or nut pocket. */
-export function postDiameter(lid: LidState): number {
+/**
+ * Whether the head may sit below the lid's plate, in a well in the post's
+ * round part: a through bolt of the user's length (a short one sinks its
+ * head), or a counterbore the user set deeper than the plate takes.
+ */
+export function sunkHead(lid: LidState, plate: number): boolean {
+  if (!hasHead(lid)) return false;
+  if (lid.fastening === 'through' && lid.screwLength !== null) return true;
+  return lid.screw.head === 'counterbore' && lid.head.depth !== null && lid.head.depth + HEAD_FLOOR > plate + 1e-9;
+}
+
+/**
+ * Outer diameter of a corner post: around the screw's hole, a magnet's
+ * pocket, a printed thread or a through bolt's hole or nut pocket — and
+ * around the head's well when the head may sink below the plate.
+ */
+export function postDiameter(lid: LidState, plate: number): number {
   if (lid.fastening === 'magnets') return Math.max(BOSS_MIN_D, MAGNETS[lid.magnet.size].d + lid.magnet.fit + 2 * BOSS_WALL);
   if (lid.fastening === 'printed') return THREADS[lid.thread.size].d + 2 * lid.thread.fit + 2 * THREAD_WALL;
+  const well = sunkHead(lid, plate) ? headSeat(lid).d + THROUGH_CLEARANCE : 0;
   if (lid.fastening === 'through') {
     const inner = lid.nut.place === 'recessed' ? nutSize(lid).af + NUT_CLEARANCE : SCREWS[lid.screw.size].d + THROUGH_CLEARANCE;
-    return Math.max(BOSS_MIN_D, inner + 2 * BOSS_WALL);
+    return Math.max(BOSS_MIN_D, Math.max(inner, well) + 2 * BOSS_WALL);
   }
-  return bossDiameter(lid.screw);
+  return Math.max(bossDiameter(lid.screw), well + 2 * BOSS_WALL);
 }

@@ -47,7 +47,7 @@ function latheMesh(rings: readonly [number, number][], sides: number, turn = 0):
 /**
  * A bolt in the lid's face frame, its axis at u = v = 0: the shank from
  * the bolt's end up to under its head, a pan head over that, or a 90°
- * countersunk head flush with the lid's face.
+ * countersunk head, its top flush with the lid's face or down its well.
  */
 export function boltMesh(lid: LidState, bolt: ThroughBolt): SurfaceMesh {
   const screw = SCREWS[lid.screw.size];
@@ -58,8 +58,8 @@ export function boltMesh(lid: LidState, bolt: ThroughBolt): SurfaceMesh {
     return latheMesh(
       [
         [r, end],
-        [r, -(head - r)],
-        [head, 0],
+        [r, bolt.underHead - (head - r)],
+        [head, bolt.underHead],
       ],
       ROUND,
     );

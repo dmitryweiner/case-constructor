@@ -27,12 +27,14 @@ import type { LidState } from './lidSpec';
 import { nutSize, postDiameter } from './lidSpec';
 import { THREADS, THREAD_RELIABLE_D, threadEngagement } from './thread';
 import type { Vec2 } from './section';
-import { MAGNETS, NUT_CLEARANCE } from './fasteners';
+import { MAGNETS, NUT_CLEARANCE, SCREWS, SCREW_LENGTHS } from './fasteners';
 import { boundaryHit, bounds2, openingPolygon } from './opening';
 import type { ShapeState } from './shape';
 import { plateOf, shapeSpec } from './shape';
 import type { Vec3 } from './surface';
 import { applyAffine, rotateVec } from './surface';
+import type { HeadPlace } from './sink';
+import { headPlace } from './sink';
 
 /** How far a snap rod stands out of the skirt. */
 export const SNAP_R = 0.6;
@@ -54,13 +56,74 @@ export function postLength(lid: LidState): number {
   return lid.fastening === 'printed' ? Math.max(POST_LEN, threadEngagement(lid.thread.size) + 1.5) : POST_LEN;
 }
 
+/** A screw holds with this many diameters in its post (a tapped hole or an insert), never less than GRIP_MIN mm. */
+export const GRIP_D = 1.5;
+export const GRIP_MIN = 3;
+/** A screw's tip keeps this off the bottom of its hole, mm. */
+export const TIP_GAP = 0.5;
+/** A nut pocket in a post starts this far under the post's top, mm. */
+export const NUT_UNDER_TOP = 2;
+
+export interface LidScrew {
+  /** where the head sits; its boss, if any */
+  head: HeadPlace;
+  /** the post's top and the bottom of its straight part (its taper below that), face frame z */
+  top: number;
+  bottom: number;
+  /** the hole in the post, down from its top, mm */
+  hole: number;
+  /** what the screw passes before the post: the plastic under its head and the fit, mm */
+  pass: number;
+  /** how far a screw must go into the post to hold, mm: 1.5 diameters, or through its nut */
+  gripMin: number;
+  /** the user's screw: how far it goes into the post (null: auto), and how much more the post cannot take, mm */
+  grip: number | null;
+  over: number;
+}
+
+/**
+ * A lid screw's post (`fastening: 'screws'`): as it always was, moved down
+ * with its top under a boss; the user's long screw deepens its hole (the
+ * post grows down with it), never into the far plate.
+ */
+export function lidScrew(lid: LidState, plate: number, zp: number, depth: number): LidScrew {
+  const head = headPlace(lid, plate);
+  const { top } = head;
+  const bottom0 = zp - POST_LEN - (-plate - lid.fit - top);
+  const hole0 = Math.min(POST_LEN - 1, top - bottom0 - 1);
+  const pass = head.under - top;
+  const dims = SCREWS[lid.screw.size];
+  const gripMin = lid.screw.hole === 'nut' ? NUT_UNDER_TOP + dims.nutH : Math.max(GRIP_MIN, GRIP_D * dims.d);
+  if (lid.screwLength === null) return { head, top, bottom: bottom0, hole: hole0, pass, gripMin, grip: null, over: 0 };
+  const grip = lid.screwLength - pass;
+  const need = grip + TIP_GAP;
+  const hole = Math.max(hole0, Math.min(need, top + depth - plate));
+  return { head, top, bottom: Math.min(bottom0, top - hole - 1), hole, pass, gripMin, grip, over: Math.max(0, need - hole) };
+}
+
+/** The standard lengths a post takes as it is: the shortest that holds, the longest whose tip stays off the hole's bottom (null: none). */
+export function screwRange(screw: LidScrew): { min: number | null; max: number | null } {
+  const fitting = SCREW_LENGTHS.filter(
+    (length) => length - screw.pass >= screw.gripMin - 1e-9 && length - screw.pass + TIP_GAP <= screw.hole + 1e-9,
+  );
+  return { min: fitting[0] ?? null, max: fitting[fitting.length - 1] ?? null };
+}
+
+/** How far the posts reach below the parting plane, mm (the lid band of a side lid): a long screw's post further. */
+export function lidPostReach(lid: LidState, plate: number): number {
+  if (lid.fastening !== 'screws') return postLength(lid);
+  const zp = -(plate + lid.depth);
+  return zp - lidScrew(lid, plate, zp, Infinity).bottom;
+}
+
 /**
  * How far down a post reaches in the face frame: `postLength` below the
- * parting plane (its taper below that), or a through bolt's column down to
- * the far plate.
+ * parting plane (its taper below that; a lid screw's as `lidScrew` puts
+ * it), or a through bolt's column down to the far plate.
  */
 export function postFoot(lid: LidState, frame: FaceFrame, zp: number, plate: number): number {
-  return lid.fastening === 'through' ? -frame.depth + plate : zp - postLength(lid);
+  if (lid.fastening === 'through') return -frame.depth + plate;
+  return lid.fastening === 'screws' ? lidScrew(lid, plate, zp, frame.depth).bottom : zp - postLength(lid);
 }
 
 /** Printed screws thinner than 6 mm: the thread may strip, the screw may snap. */
@@ -195,9 +258,9 @@ function insideDistance(poly: readonly Vec2[], p: Vec2): number {
  * square corner, further in where the corner is rounded or the opening is a
  * circle (which gives four bosses at 45°).
  */
-export function postSpots(opening: readonly Vec2[], lid: LidState, wall: number): PostSpot[] {
+export function postSpots(opening: readonly Vec2[], lid: LidState, wall: number, plate: number): PostSpot[] {
   if (opening.length < 3) return [];
-  const r = postDiameter(lid) / 2;
+  const r = postDiameter(lid, plate) / 2;
   const box = bounds2(opening);
   const cx = (box.u0 + box.u1) / 2;
   const cy = (box.v0 + box.v1) / 2;
@@ -289,6 +352,10 @@ export function postsInOpenings(
   cutters: readonly CutterSpec[],
 ): Message[] {
   const out: Message[] = [];
+  // a screw's boss under the lid's plate, in 2 mm steps: an opening there takes the head's floor
+  const boss = lid.fastening === 'screws' ? lidScrew(lid, plate, zp, frame.depth).head.boss : null;
+  const bossZs =
+    boss === null ? [] : Array.from({ length: Math.ceil((-plate - boss) / 2) + 1 }, (_, i) => Math.min(boss + 0.3 + i * 2, -plate - 0.3));
   spots.forEach((spot, index) => {
     const foot = postFoot(lid, frame, zp, plate);
     // a column all the way down, in 2 mm steps from inside the far plate; a post at three heights
@@ -297,7 +364,7 @@ export function postsInOpenings(
         ? Array.from({ length: Math.max(2, Math.ceil((-plate - lid.fit - foot) / 2) + 2) }, (_, i) =>
             Math.min(foot - plate / 2 + i * 2, -plate - lid.fit - 0.5),
           )
-        : [zp - (zp - foot) / 2, (foot - plate - lid.fit) / 2 + zp / 2, -plate - lid.fit - 0.5];
+        : [zp - (zp - foot) / 2, (foot - plate - lid.fit) / 2 + zp / 2, -plate - lid.fit - 0.5, ...bossZs];
     const hit = zs.some((z) => {
       const p = applyAffine(frame.fromFace, [spot.centre[0], spot.centre[1], z]);
       return cutters.some((cutter) => cutterContains(cutter, p, spot.r));
@@ -323,10 +390,11 @@ export function postsInOpenings(
 export function throughColumns(shape: ShapeState, dims: Dims, lid: LidState): { x: number; y: number; r: number }[] {
   if (lid.fastening !== 'through') return [];
   const frame = faceFrame(lid.face, dims);
-  const zp = -(plateOf(shape, lid.face) + lid.depth);
+  const plate = plateOf(shape, lid.face);
+  const zp = -(plate + lid.depth);
   const opening = openingPolygon(shapeSpec(shape, dims), frame, zp, lid.lip.h, 8);
   const nutR = (nutSize(lid).af + NUT_CLEARANCE) / Math.sqrt(3);
-  return postSpots(opening, lid, shape.wall).map((spot) => {
+  return postSpots(opening, lid, shape.wall, plate).map((spot) => {
     const p = applyAffine(frame.fromFace, [spot.centre[0], spot.centre[1], 0]);
     return { x: p[0], y: p[1], r: Math.max(spot.r, nutR) };
   });
