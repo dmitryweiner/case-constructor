@@ -28,9 +28,11 @@ printing.
   or off), your own cutouts, ventilation, a fan seat.
 - A lid on any face (the cylinder: top or bottom; the console: any face but
   the slope), flat or taking part of the walls, with a skirt and a printing
-  clearance, on snaps, screws, magnets or printed screws (thumb screws in the
-  lid's STL, a matching thread in the posts); wall mounting (ears, through or
-  closed keyholes); a label on the lid.
+  clearance, on snaps, screws, magnets, printed screws (thumb screws in the
+  lid's STL, a matching thread in the posts) or through bolts with nuts;
+  the screws or bolts you have — short ones sink their heads or nuts, the
+  panel names what to buy; wall mounting on the face you choose (ears,
+  through or closed keyholes); up to 8 labels on any flat face.
 - Exact preview: the same CSG pipeline as the export, in a web worker; the
   boards drawn schematically inside, with their mounting holes, the case
   exploded, assembled or laid out for printing, with a caption saying what

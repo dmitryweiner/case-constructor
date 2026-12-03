@@ -124,15 +124,16 @@ The nut:
 
 - **Recessed** — a hex pocket in the far face (across flats + 0.4 mm), a
   flat towards the corner, so the nut cannot turn: tighten the bolt from
-  the lid's side alone. The pocket is as deep as the longest standard bolt
-  that does not stick out of the far face needs: its end is flush with the
-  nut's outer face. It is never shallower than the nut + 0.4 mm, so the far
-  face stays flat and the case stands level. The column is as thick as the
-  pocket + 2 × 1.6 mm.
+  the lid's side alone. With *Screw length* on auto the pocket is as deep
+  as the longest standard bolt that does not stick out of the far face
+  needs: its end is flush with the nut's outer face (a bolt of your length:
+  see *Short screws and bolts*). It is never shallower than the nut +
+  0.4 mm, so the far face stays flat and the case stands level. The column
+  is as thick as the pocket + 2 × 1.6 mm (or as a sunk head's well needs).
 - **On the face** — a plain hole: the nut (and a washer, if you like)
-  stands on the far face; the shortest standard bolt that goes through it
-  sticks out past it a little. The column is as thick as the hole + 2 ×
-  1.6 mm.
+  stands on the far face; on auto the shortest standard bolt that goes
+  through it sticks out past it a little. The column is as thick as the
+  hole + 2 × 1.6 mm (or as a sunk head's well needs).
 
 The panel names what to buy — "4 × M3 × 30 mm, M3 nuts — 4", how deep the
 nuts sit or how far the bolts' ends stand out past them — and says when the
@@ -184,8 +185,9 @@ not reach is reported with the shortest standard length that does, and
 the case is built with both ends as deep as they go. A nut on the face
 never sinks: a short bolt sinks its head. A bolt longer than the case
 (a recessed nut) stands out of the far face, with a warning naming the
-longest that fits. With *auto* nothing sinks: the panel picks the longest
-standard bolt, and the nut takes the few millimetres to it, as before.
+longest that fits. On *auto* the length sinks nothing: the panel picks the
+longest standard bolt, and the nut takes the few millimetres to it, as
+before (a counterbore you set deeper than the plate still sinks the head).
 
 **Lid screws.** A lid screw passes only the plastic under its head (0.6 mm
 under a counterbore) and the fit clearance before it goes into its post, so

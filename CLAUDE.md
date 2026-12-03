@@ -36,7 +36,7 @@ ghosts (the branch `through-bolts`): done.
 `plans/PLAN-SHORT-SCREWS.md` — short screws and bolts (S1…S6): the length
 the user has, a short through bolt's head sunk down a well in a boss under
 the lid or its nut deeper, the lid screws' grip and deeper holes, what to
-buy (the branch `short-screws`).
+buy (the branch `short-screws`, PR #26): done.
 
 ## Node
 
@@ -467,9 +467,11 @@ freely; a temporary script that turns out useful becomes a permanent one.
   (`postDiameter(lid, plate)`, `sunkHead`).
   The lid's holes are cut after the skirt is added: the skirt reaches up
   into the plate and filled a deep counterbore back in (a crescent at the
-  corner). A head's seat stays `SEAT_WALL` inside the lid's face
-  (`lidPosts.ts`, `headLimits`); the sliders stop there, the worker clamps
-  a file.
+  corner). A head's seat stays `SEAT_WALL` inside the lid's face, and a
+  counterbore below the plate goes only as deep as the post or column
+  under its boss keeps its room (`lidPosts.ts`, `headLimits`); the sliders
+  stop there, the worker clamps a file (`seatedLid`, which `lidPosts`
+  returns too, so the main thread's notes match the build).
 - Printed screws (`thread.ts` pure, `screwSolids.ts` worker): a single-start
   thread has one horizontal section at every height, turned 360° per pitch,
   so a thread is `CrossSection.extrude` with a twist (one slice per point and

@@ -1,7 +1,9 @@
-// The lid's corner posts as the worker builds them, how big a screw head's
-// seat may be over them, whether a through bolt's nut fits the far face.
-// Pure: the main thread warns and limits the sliders with it, the worker
-// clamps what a file asks for (a head's seat; a nut only gets a warning).
+// The lid's corner posts as the worker builds them, how wide and how deep a
+// screw head's seat may be over them, whether a through bolt's nut fits the
+// far face; what to buy for the lid's screws and bolts, and what does not
+// fit. Pure: the main thread warns and limits the sliders with it, the
+// worker clamps what a file asks for (a head's seat; a nut only gets a
+// warning).
 
 import { POCKET_ROOF, boltRange, throughBolt } from './bolts';
 import type { Dims, Face } from './face';

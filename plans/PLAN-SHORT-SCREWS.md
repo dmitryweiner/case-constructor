@@ -1,6 +1,6 @@
 # Case Constructor — short screws and bolts: sunk heads, sunk nuts
 
-**Status: done (2026-12-02), the branch `short-screws`.**
+**Status: done (2026-12-02), the branch `short-screws`, PR #26.**
 
 Written on 2026-12-02 from the user's request. Items S1…S6; the order is at
 the end.
@@ -199,3 +199,6 @@ S1, S2, S3, S4, S5, S6 — each item's docs as it lands.
   in the default case). Consistent — the seat still keeps `SEAT_WALL` to
   the edge — but the smoke's widest-seat check (under 12 mm) now runs
   before the deep counterbore.
+- **S1, the list's place.** Planned in `bolts.ts`; `SCREW_LENGTHS` lives
+  in `fasteners.ts`: the lid's sanitizer needs it, and `bolts.ts` imports
+  `lidSpec.ts`.

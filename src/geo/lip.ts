@@ -1,8 +1,9 @@
 // Lid fastening solids: snap rods and grooves, posts with their screw holes
 // or magnet pockets, through bolts' columns with their holes and nut
-// pockets, the holes and head seats in the lid plate or its magnet bosses.
-// Worker only; the positions come from fastening.ts, a through bolt's
-// pocket from bolts.ts.
+// pockets, the holes and head seats in the lid plate, its magnet bosses or
+// the bosses of heads sunk below it. Worker only; the positions come from
+// fastening.ts, a through bolt's pocket and sunk head from bolts.ts, a
+// head's place from sink.ts.
 
 import type { CrossSection, Manifold } from 'manifold-3d';
 import type { CsgApi, CsgScope } from 'maker-kit/csg/manifold';

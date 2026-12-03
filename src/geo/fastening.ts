@@ -9,7 +9,9 @@
 // Screws: a post in every corner of the opening — a round boss as close to
 // the corner as fits, filled out to the corner walls — from `POST_LEN` below
 // the parting plane up to the lid plate (less the fit), with a 45° taper
-// under it so it prints without support.
+// under it so it prints without support. A head sunk below the plate moves
+// the post down under its boss (sink.ts); the user's long screw deepens the
+// hole and the post with it (`lidScrew`).
 //
 // Magnets: the same posts, each with an open pocket a disc magnet is pressed
 // into, flush with the post's top; the lid gets a boss with a pocket facing

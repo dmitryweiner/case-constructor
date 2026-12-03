@@ -137,7 +137,8 @@ function optionalNum(x: unknown, min: number, max: number): number | null {
 /**
  * The seat for a lid screw's head: the user's diameter, or the table's — a
  * countersunk head (DIN 7991) or a pan head for a counterbore; the
- * counterbore as deep as the user says or as the pan head is high. Never
+ * counterbore as deep as the user says or as the pan head is high (that one
+ * kept in the plate: `counterboreDepth`, sink.ts). Never
  * narrower than the screw + 1 mm (the shank's hole must stay inside it).
  */
 export function headSeat(lid: LidState): { d: number; depth: number } {

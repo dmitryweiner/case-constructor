@@ -33,14 +33,16 @@ broken mesh, an empty part or a part larger than 400 mm.
 
 **View** — only the choices that mean something for the parts shown:
 
-- **Both**: *exploded* (default) — the lid lifted off the case (printed
-  screws hover over it; a bottom lid floats under the case, both above the
+- **Both**: *exploded* (default) — the lid lifted off the case (higher by
+  how far the bosses of sunk screw heads hang under it; printed screws
+  hover over it; a bottom lid floats under the case, both above the
   grid); *assembled* — closed (printed screws in their
   holes); *print layout* — the parts as they go into the STL.
 - **Body**: *assembled* or *print layout* (a body alone has nothing to
   explode).
 - **Lid**: no choice — the lid is shown as it prints and as it is in the
-  STL: on its outer face, the skirt up, printed screws next to it.
+  STL: on its outer face, the skirt (and any bosses of sunk screw heads)
+  up, printed screws next to it.
 
 *Boards* — show the boards, see-through: the PCB green with its mounting
 holes and their pads, connectors and parts amber (off in the print layout:
