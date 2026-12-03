@@ -33,6 +33,10 @@ printed hinge on screws, cable slots, magnets inside (the branch
 in each corner plate to plate, the bolt's head in the lid, a nut recessed
 in the far face or standing on it, the bolt's standard length, hardware
 ghosts (the branch `through-bolts`): done.
+`plans/PLAN-SHORT-SCREWS.md` — short screws and bolts (S1…S6): the length
+the user has, a short through bolt's head sunk down a well in a boss under
+the lid or its nut deeper, the lid screws' grip and deeper holes, what to
+buy (the branch `short-screws`, PR #26): done.
 
 ## Node
 
@@ -102,7 +106,8 @@ freely; a temporary script that turns out useful becomes a permanent one.
   warning, the Lid tab with the screws, a lid export), through bolts (both
   nut places, the bolts named and drawn but not in the print layout, the
   nut's reset, a bottom lid, a cylinder, screws instead on a side lid and a
-  console), vents, fan, through
+  console), short bolts (a length, each sink, too short, a lid export) and
+  lid screws named and of a length, a counterbore below the plate, vents, fan, through
   and closed keyholes, ears by count and walls, a label in a real font,
   export of each mode with a real download (times printed), undo/redo, user
   preset and the current project through a reload (a first visit opens the first preset),
@@ -445,11 +450,28 @@ freely; a temporary script that turns out useful becomes a permanent one.
   out, its end flush with the nut's outer face. The bolts and nuts are
   drawn, not built: `hardware.ts` (pure meshes, role `hardware`), with the
   boards in Both, never in the print layout or an STL.
+  Short screws and bolts (`lid.screwLength`, null = auto; `lid.sink`): a
+  head sits where `headPlace` (`sink.ts`, pure) puts it — in the plate, or
+  sunk below it at the bottom of a well in a **boss**: the post's round
+  part, `HEAD_FLOOR` under the seat, at least `BOSS_MIN_H`, clipped a fit
+  inside the body's opening below the parting plane and kept half a wall
+  into the walls above it (`headBosses`, ∩ the grown cavity in
+  `build.ts`); the post or column stops a fit under it. The table's
+  counterbore stays in the plate (old files build the same); the user's may
+  go below it. `throughBolt` with the user's length splits what a short
+  bolt lacks between the head and the nut (`sink`, then the rest to either
+  end) as far as the column keeps `POCKET_ROOF`; auto never sinks.
+  `lidScrew` (`fastening.ts`): a lid screw's post as it always was, moved
+  down under a boss, its hole deepened for the user's screw, never into the
+  far plate. A sunk head makes the post as thick as its well
+  (`postDiameter(lid, plate)`, `sunkHead`).
   The lid's holes are cut after the skirt is added: the skirt reaches up
   into the plate and filled a deep counterbore back in (a crescent at the
-  corner). A head's seat stays `SEAT_WALL` inside the lid's face
-  (`lidPosts.ts`, `headLimits`); the sliders stop there, the worker clamps
-  a file.
+  corner). A head's seat stays `SEAT_WALL` inside the lid's face, and a
+  counterbore below the plate goes only as deep as the post or column
+  under its boss keeps its room (`lidPosts.ts`, `headLimits`); the sliders
+  stop there, the worker clamps a file (`seatedLid`, which `lidPosts`
+  returns too, so the main thread's notes match the build).
 - Printed screws (`thread.ts` pure, `screwSolids.ts` worker): a single-start
   thread has one horizontal section at every height, turned 360° per pitch,
   so a thread is `CrossSection.extrude` with a twist (one slice per point and
@@ -599,6 +621,8 @@ browser is within ~10 % of it):
 | KeebDeck Basic, a hole per key — preview | 12 | 260 ms | 19k |
 | `pi4-desktop` on M3 through bolts, recessed nuts — preview | 12 | 140 ms | 8k |
 | `pi4-desktop` on M3 through bolts — finest export | 64 | 0.77 s | 33k |
+| default Pi 4 on M3 × 16 through bolts, the heads sunk into bosses — preview | 12 | 160 ms | 9k |
+| the same — finest export | 64 | 0.93 s | 38k |
 | `repair-station-clamshell` (two halves, a printed hinge; the caps not counted) — preview | 12 | 260 + 130 ms (a half's build is reused while the other is edited) | 18k + 9.6k + 2k of leaves |
 | `repair-station-clamshell` — finest export | 64 | 2.1 + 0.76 s | 94k + 46k + 10k of leaves |
 
@@ -608,7 +632,7 @@ the last edit; even the heaviest preset stays under the 300 ms the plan set
 as the limit, so the preview never drops vents or the label. Vent slots and
 round holes are the bulk of the triangles.
 
-Scripts: `npm run check` ~25 s (1238 tests); `npm run smoke` ~3.5 min
+Scripts: `npm run check` ~25 s (1309 tests); `npm run smoke` ~3.5 min
 on the dev server (export times printed); CI's `smoke --preview` ~4 min
 after its build.
 
@@ -705,9 +729,10 @@ Openings and Labels cards (`#edit_half_a|b`; the wall mount's card `#mountCard`,
 card).
 Lid card: `#lid_face_<face>`, `#lid_depth`, `#lid_fastening_snaps|screws|magnets|printed|through`
 (through disabled on a console and with a side lid),
-`#lid_screw` (select; screws and through bolts), `#lid_hole_tap|insert|nut` (screws only),
+`#lid_screw` (select; screws and through bolts), `#lid_screwLength` (select: `auto` or a length; screws and through bolts),
+`#lid_hole_tap|insert|nut` (screws only),
 `#lid_nut_hex|nyloc`, `#lid_nutAF`, `#lid_nutH`, `#lid_nutReset` (when set),
-`#lid_nutPlace_recessed|surface` (through bolts only), `#lid_magnet` (select),
+`#lid_nutPlace_recessed|surface` (through bolts only), `#lid_sink_head|nut|both` (through bolts of a chosen length, a recessed nut), `#lid_magnet` (select),
 `#lid_magnetFit` (magnets only), `#lid_thread` (select), `#lid_threadFit`
 (printed screws only),
 `#lid_head_none|counterbore|countersunk` (screws and through bolts), `#lid_headD`, `#lid_headDepth` (counterbore), `#lid_headReset` (when set), `#lid_lipH`,

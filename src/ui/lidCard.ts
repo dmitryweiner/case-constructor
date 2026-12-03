@@ -17,6 +17,7 @@ import {
   NUT_H_MIN,
   NUT_KINDS,
   NUT_PLACES,
+  SINKS,
   THREAD_FIT_MAX,
   hasHead,
   headSeat,
@@ -24,7 +25,7 @@ import {
   nutSize,
   throughAllowed,
 } from '../geo/lidSpec';
-import { HEAD_KINDS, HOLE_KINDS, LID_SCREW_SIZES, MAGNETS, MAGNET_SIZES } from '../geo/fasteners';
+import { HEAD_KINDS, HOLE_KINDS, LID_SCREW_SIZES, MAGNETS, MAGNET_SIZES, SCREW_LENGTHS } from '../geo/fasteners';
 import { THREADS, THREAD_SIZES } from '../geo/thread';
 import type { AppState } from '../state/schema';
 
@@ -86,6 +87,19 @@ export function lidControls(): Control<AppState>[] {
           head: { d: null, depth: null },
           nut: { ...state.lid.nut, af: null, h: null },
         }),
+    },
+    {
+      kind: 'select',
+      key: 'screwLength',
+      label: 'lid.screwLength',
+      hint: 'lid.screwLength.hint',
+      when: headed,
+      options: [
+        { value: 'auto', label: 'lid.screwLength.auto' },
+        ...SCREW_LENGTHS.map((length) => ({ value: String(length), text: String(length) })),
+      ],
+      get: (state) => (state.lid.screwLength === null ? 'auto' : String(state.lid.screwLength)),
+      set: (state, value) => lidOf(state, { screwLength: SCREW_LENGTHS.find((length) => String(length) === value) ?? null }),
     },
     {
       kind: 'segmented',
@@ -196,6 +210,17 @@ export function lidControls(): Control<AppState>[] {
       options: NUT_PLACES.map((value) => ({ value, label: `nutPlace.${value}` as const })),
       get: (state) => state.lid.nut.place,
       set: (state, value) => nutOf(state, { place: NUT_PLACES.find((place) => place === value) ?? state.lid.nut.place }),
+    },
+    {
+      kind: 'segmented',
+      key: 'sink',
+      label: 'lid.sink',
+      hint: 'lid.sink.hint',
+      // a nut on the face never sinks; with auto the nut takes the rounding to a standard length, as it always did
+      when: (state) => through(state) && state.lid.nut.place === 'recessed' && state.lid.screwLength !== null,
+      options: SINKS.map((value) => ({ value, label: `sink.${value}` as const })),
+      get: (state) => state.lid.sink,
+      set: (state, value) => lidOf(state, { sink: SINKS.find((sink) => sink === value) ?? state.lid.sink }),
     },
     {
       kind: 'select',

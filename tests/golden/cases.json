@@ -1835,5 +1835,65 @@
         6
       ]
     }
+  },
+  "short-bolts-sunk-head": {
+    "body": {
+      "triangles": 2988,
+      "volume": 38395.25,
+      "extents": [
+        114.1,
+        82.7,
+        26.39
+      ]
+    },
+    "lid": {
+      "triangles": 3144,
+      "volume": 20543.71,
+      "extents": [
+        114.1,
+        82.7,
+        14.1
+      ]
+    }
+  },
+  "short-bolts-cylinder-both": {
+    "body": {
+      "triangles": 3382,
+      "volume": 46722.23,
+      "extents": [
+        130.458,
+        130.458,
+        26.39
+      ]
+    },
+    "lid": {
+      "triangles": 2804,
+      "volume": 28462.89,
+      "extents": [
+        130.458,
+        130.458,
+        6
+      ]
+    }
+  },
+  "screws-sunk-counterbore-long": {
+    "body": {
+      "triangles": 4044,
+      "volume": 39768.83,
+      "extents": [
+        113.1,
+        81.7,
+        26.39
+      ]
+    },
+    "lid": {
+      "triangles": 2876,
+      "volume": 18579.04,
+      "extents": [
+        113.1,
+        81.7,
+        5
+      ]
+    }
   }
 }

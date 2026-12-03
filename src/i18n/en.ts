@@ -444,6 +444,10 @@ export const en = {
 
   // --- lid fastening ---
   'lid.screw': 'Screw',
+  'lid.screwLength': 'Screw length, mm',
+  'lid.screwLength.hint':
+    'the screws or bolts you have: under the head, overall for a countersunk one. Auto — the panel names what to buy; a length of yours — a short through bolt sinks its head or its nut, a long screw gets a deeper hole in its post',
+  'lid.screwLength.auto': 'auto',
   'lid.hole': 'Hole in the posts',
   'lid.head': 'Head',
   'head.none': 'flat',
@@ -454,7 +458,8 @@ export const en = {
   'lid.headD.hint':
     'the screw head’s diameter, mm; the seat adds 0.4 mm of clearance. By default: a countersunk head (DIN 7991) or a pan head for a counterbore',
   'lid.headDepth': 'Counterbore depth',
-  'lid.headDepth.hint': 'how deep the head sinks into the lid, mm; at most the lid plate less 0.6 mm',
+  'lid.headDepth.hint':
+    'how deep the head sinks into the lid, mm; deeper than the lid plate less 0.6 mm, the lid grows a boss under its plate and the post steps down',
   'lid.headReset': 'Head from the table',
   'lid.nut': 'Nut',
   'lid.nut.hint':
@@ -471,7 +476,13 @@ export const en = {
     "recessed — in a hex pocket in the far face, deep enough that the bolt's end does not stick out; on the face — a plain hole, the nut stands on the surface",
   'nutPlace.recessed': 'recessed',
   'nutPlace.surface': 'on the face',
-  'warn.headDepthClamped': 'The counterbore is limited to {max} mm by the lid plate.',
+  'lid.sink': 'Sink',
+  'lid.sink.hint':
+    "where a short bolt's missing length goes: the head — down a well in a boss under the lid (stand the case on its far face, put the nuts in, drop the bolts in from above, tighten with a long key); the nut — deeper into its pocket (put the nuts in with the case upside down); both — half each",
+  'sink.head': 'the head',
+  'sink.nut': 'the nut',
+  'sink.both': 'both',
+  'warn.headDepthClamped': 'The counterbore is limited to {max} mm: deeper, the post under it would not fit in the case.',
   'warn.headDClamped': "The head seat is limited to {max} mm by the lid's edge.",
   'warn.postHitsBoard': 'A screw post of the lid runs into board {board}.',
   'progress.fastening': 'Snaps and posts',
@@ -710,4 +721,18 @@ export const en = {
   'info.standsOnNuts': 'The nuts are on the bottom: the case stands on them.',
   'warn.boltTooLong': 'No standard bolt is that long ({length} mm, past 100): use a threaded rod with two nuts, or a lower case.',
   'warn.nutOverEdge': "The nuts run past the far face's edge: take a smaller nut, recess it, or make the case bigger.",
+  'info.boltHeadsSunk':
+    "The bolts' heads sit {depth} mm deep in wells in the lid: stand the case on its far face with the nuts in their pockets, drop the bolts in from the lid's side and tighten them with a long key.",
+  'warn.boltTooShort':
+    '{length} mm bolts are too short for this case, even with the heads and the nuts sunk as deep as the columns let them: {min} mm at least.',
+  'warn.boltSticksOut':
+    '{length} mm bolts are longer than this case: their ends stand {out} mm out of the far face. {max} mm at most, or put the nuts on the face.',
+  'info.lidScrews.tap': 'Lid screws: {n} × {size} self-tapping {n|screw|screws}, {lengths} mm long.',
+  'info.lidScrews.insert': 'Lid screws: {n} × {size} {n|screw|screws} into heat-set inserts, {lengths} mm long.',
+  'info.lidScrews.nut': "Lid screws: {n} × {size} {n|screw|screws}, {lengths} mm long, into {size} nuts dropped into the posts' pockets.",
+  'info.lidScrewsNone':
+    'Lid screws: no standard {size} length both holds in the posts and stays off the bottom of their holes. Choose yours under “Screw length”: the holes follow it.',
+  'info.lidScrewsYours': 'Lid screws: {n} × {size} × {length} mm; each goes {grip} mm into its post.',
+  'warn.screwTooShort': '{length} mm lid screws go only {grip} mm into the posts: {min} mm or longer hold.',
+  'warn.screwTooLong': '{length} mm lid screws are longer than the posts can take in this case: {max} mm at most.',
 };

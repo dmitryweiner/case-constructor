@@ -71,6 +71,13 @@ export const NYLOC_NUT_H: Readonly<Record<ScrewSize, number>> = {
   M4: 5,
 };
 
+/**
+ * Standard lengths of the lid's screws and through bolts, mm: ISO 4762's
+ * preferred ones up to 100 (ISO 7380 and ISO 10642 share them), from 4 (an
+ * M2 × 4 holds a small lid).
+ */
+export const SCREW_LENGTHS = [4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100] as const;
+
 /** Disc magnets for the lid, diameter × height. */
 export const MAGNET_SIZES = ['5x2', '6x2', '6x3', '8x2', '8x3', '10x2', '10x3'] as const;
 export type MagnetSize = (typeof MAGNET_SIZES)[number];

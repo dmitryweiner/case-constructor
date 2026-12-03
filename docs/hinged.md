@@ -163,7 +163,9 @@ that runs into the rounded corner, or into another slot, is warned about.
 **Gap from what stands out** (on by default): the gap between the closed
 halves takes whatever stands out of both inner faces — key tops, printed
 caps, a knob's shaft, a socket standing up out of its slot, a raised label
-on the inner face — added up (closed, they may face each other) and half a
+on the inner face, a through bolt's pan head or its nut on the face, or a
+bolt too long for the half (a sunk head or a recessed nut stands out of
+nothing) — added up (closed, they may face each other) and half a
 millimetre more; with nothing standing out it is 1 mm. A note says the gap
 when it is more than that. Off, the gap is yours; less than what stands
 out is warned about: the case will not close.
@@ -181,7 +183,8 @@ off the skirt. A boss that runs into a board is warned about.
 Each half has its own lid on its **top** (the inner face) or its
 **bottom** (the outer face): the Lid card shows the lid of the half being
 edited. Everything else about the lid — depth, snaps, screws, magnets,
-printed screws — is as for a single case ([Lid](lid.md)).
+printed screws, through bolts, the screws' length and sunk heads — is as
+for a single case ([Lid](lid.md)).
 
 ## The view
 

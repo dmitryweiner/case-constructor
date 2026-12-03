@@ -1,8 +1,9 @@
 // Lid fastening solids: snap rods and grooves, posts with their screw holes
 // or magnet pockets, through bolts' columns with their holes and nut
-// pockets, the holes and head seats in the lid plate or its magnet bosses.
-// Worker only; the positions come from fastening.ts, a through bolt's
-// pocket from bolts.ts.
+// pockets, the holes and head seats in the lid plate, its magnet bosses or
+// the bosses of heads sunk below it. Worker only; the positions come from
+// fastening.ts, a through bolt's pocket and sunk head from bolts.ts, a
+// head's place from sink.ts.
 
 import type { CrossSection, Manifold } from 'manifold-3d';
 import type { CsgApi, CsgScope } from 'maker-kit/csg/manifold';
@@ -13,11 +14,11 @@ import type { CutterSpec } from './cutters';
 import type { FaceFrame } from './face';
 import { NUT_CLEARANCE, SCREWS, THROUGH_CLEARANCE } from './fasteners';
 import type { PostSpot } from './fastening';
-import { magnetPockets, postLength, snapSpots } from './fastening';
+import { NUT_UNDER_TOP, lidScrew, magnetPockets, postLength, snapSpots } from './fastening';
 import { threadRod } from 'maker-kit/csg/thread';
 import { THREADS, formOf, minorRadius, perPoint, threadEngagement, threadPoints } from './thread';
 import type { LidState } from './lidSpec';
-import { HEAD_FLOOR, headSeat, nutSize } from './lidSpec';
+import { headSeat, nutSize } from './lidSpec';
 import type { Vec2 } from './section';
 import { bounds2, convexIntersect } from './opening';
 import { SPLIT_OFFSET } from './parting';
@@ -74,6 +75,8 @@ export interface PostParts {
   postHoles: Manifold;
   /** magnets: bosses under the lid plate, added before `lidHoles`; case frame */
   lidBosses: Manifold | null;
+  /** heads sunk below the plate: bosses for their wells, to be kept inside the walls and added before `lidHoles`; case frame */
+  headBosses: Manifold | null;
   /** through holes and head seats in the lid, or its magnet pockets, case frame */
   lidHoles: Manifold;
   /** where the skirt must step aside for the posts, case frame */
@@ -98,9 +101,12 @@ export function postSolids(
   const magnets = lid.fastening === 'magnets' ? magnetPockets(lid, plate) : null;
   // a through bolt's column stands on the far plate (its middle, as the trimmed posts below)
   const bolt = lid.fastening === 'through' ? throughBolt(lid, plate, frame.depth) : null;
+  const screw = lid.fastening === 'screws' ? lidScrew(lid, plate, zp, frame.depth) : null;
+  // where a head sits: in the plate, or down a well in a boss under it
+  const head = bolt?.head ?? screw?.head ?? null;
   const far = -frame.depth + plate / 2;
-  // a magnet post stops a fit below the lid's boss
-  const top = magnets ? magnets.postTop : -plate - lid.fit;
+  // a magnet post stops a fit below the lid's boss, a screw's post or a bolt's column a fit below the plate or the head's boss
+  const top = magnets ? magnets.postTop : head ? head.top : -plate - lid.fit;
   // offsets are simplified: clipper leaves near-duplicate arc vertices that become slivers
   const grow = (section: CrossSection, delta: number): CrossSection =>
     scope.keep(scope.keep(section.offset(delta, 'Round', 2, n)).simplify(1e-3));
@@ -112,11 +118,12 @@ export function postSolids(
   const postHoles: Manifold[] = [];
   const lidHoles: Manifold[] = [];
   const lidBosses: Manifold[] = [];
+  const headBosses: Manifold[] = [];
   const clearance: Manifold[] = [];
   for (const spot of spots) {
     const outline = [...circlePoints(spot.centre, spot.r, n), spot.anchor];
     const footprint = scope.keep(csg.CrossSection.hull([outline]));
-    const bottom = bolt ? far : zp - postLength(lid);
+    const bottom = bolt ? far : screw ? screw.bottom : zp - postLength(lid);
     // The part filled out to the walls ends just below the body's rim (the
     // body is cut SPLIT_OFFSET below the plane): reaching the plane it would
     // poke into the lid's walls, and trimming that leaves a sliver step.
@@ -167,7 +174,7 @@ export function postSolids(
 
     // the hole the screw goes into, down from the post's top
     const c = spot.centre;
-    const depth = Math.min(postLength(lid) - 1, top - bottom - 1);
+    const depth = screw ? screw.hole : Math.min(postLength(lid) - 1, top - bottom - 1);
     if (lid.fastening === 'printed') {
       // the thread the printed screw goes into, a 45° countersink at its mouth;
       // the lid: a clearance hole, the head stands proud (a thumb screw)
@@ -211,7 +218,7 @@ export function postSolids(
     } else if (lid.screw.hole === 'nut') {
       const af = dims.nutAF + NUT_CLEARANCE;
       const pocketH = dims.nutH + NUT_CLEARANCE;
-      const z0 = top - 2 - pocketH;
+      const z0 = top - NUT_UNDER_TOP - pocketH;
       const hex = scope.keep(csg.Manifold.cylinder(pocketH, af / Math.sqrt(3), af / Math.sqrt(3), 6));
       // the slot opens towards the inside of the case, away from the corner
       const angle = Math.atan2(c[1] - spot.anchor[1], c[0] - spot.anchor[0]);
@@ -224,18 +231,46 @@ export function postSolids(
       postHoles.push(column(csg, scope, c, dims.tap / 2, top - depth, top + EPS, n));
     }
 
-    // the lid plate: a through hole and the seat for the head
+    if (!head) continue;
+    // A head sunk below the plate sits in a well in a boss: the post's round
+    // part, a fit inside the body's opening below the parting plane (one
+    // prism, clipped: two stacked prisms of one outline would share side
+    // faces). Above the plane it is the lid's own; build.ts keeps it inside
+    // the walls.
+    if (head.boss !== null) {
+      const boss = column(csg, scope, c, spot.r, head.boss, -plate + 0.5, n);
+      if (head.boss < zp) {
+        const box = bounds2(circlePoints(c, spot.r + 1, 8));
+        const above = extrude(
+          csg,
+          scope,
+          [
+            [
+              [box.u0, box.v0],
+              [box.u1, box.v0],
+              [box.u1, box.v1],
+              [box.u0, box.v1],
+            ],
+          ],
+          zp,
+          1,
+        );
+        const below = extrude(csg, scope, insideOpening, head.boss - 1, zp + EPS);
+        headBosses.push(scope.keep(boss.intersect(scope.keep(above.add(below)))));
+      } else {
+        headBosses.push(boss);
+      }
+    }
+    // the lid plate (and the boss): a through hole and the seat for the head
     const through = (dims.d + THROUGH_CLEARANCE) / 2;
-    const seat = headSeat(lid);
-    const head = (seat.d + THROUGH_CLEARANCE) / 2;
+    const seat = (headSeat(lid).d + THROUGH_CLEARANCE) / 2;
     lidHoles.push(column(csg, scope, c, through, top - 1, 1, n));
-    if (lid.screw.head === 'counterbore') {
-      lidHoles.push(column(csg, scope, c, head, -Math.min(seat.depth, plate - HEAD_FLOOR), 1, n));
-    } else if (lid.screw.head === 'countersunk') {
-      // 90°: the cone loses as much depth as it loses radius
-      const sink = Math.min(head - through, plate - 0.4);
-      lidHoles.push(column(csg, scope, c, head - sink, -sink, 0, n, head));
-      lidHoles.push(column(csg, scope, c, head, -EPS, 1, n));
+    if (lid.screw.head === 'countersunk') {
+      // 90°: the cone loses as much depth as it loses radius; a well over it when sunk
+      lidHoles.push(column(csg, scope, c, seat - head.cone, head.seat, head.under, n, seat));
+      lidHoles.push(column(csg, scope, c, seat, head.under - EPS, 1, n));
+    } else if (head.under < 0) {
+      lidHoles.push(column(csg, scope, c, seat, head.under, 1, n));
     }
   }
   const toCase = (solid: Manifold): Manifold => transformSolid(scope, solid, frame.fromFace);
@@ -243,6 +278,7 @@ export function postSolids(
     posts: toCase(unionAll(csg, scope, posts)),
     postHoles: toCase(unionAll(csg, scope, postHoles)),
     lidBosses: lidBosses.length > 0 ? toCase(unionAll(csg, scope, lidBosses)) : null,
+    headBosses: headBosses.length > 0 ? toCase(unionAll(csg, scope, headBosses)) : null,
     lidHoles: toCase(unionAll(csg, scope, lidHoles)),
     skirtClearance: toCase(unionAll(csg, scope, clearance)),
   };

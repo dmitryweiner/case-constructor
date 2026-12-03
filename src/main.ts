@@ -37,8 +37,8 @@ import { addLabel, renderLabelsCard } from './ui/labelsCard';
 import { cutWarnings, knuckleCutWarnings, leafPadWarnings, magnetWarnings, outerTopAt, portCutters } from './geo/ports';
 import { extraCutters, MAX_EXTRA_CUTS } from './geo/cutters';
 import { effectiveLid } from './geo/layout';
-import { HEAD_FLOOR, hasHead, headSeat, lidFaces } from './geo/lidSpec';
-import { headLimitsOf, lidPosts, nutHeads, throughNotes } from './geo/lidPosts';
+import { hasHead, headSeat, lidFaces } from './geo/lidSpec';
+import { bossReach, headLimitsOf, lidPosts, nutHeads, screwNotes, throughNotes } from './geo/lidPosts';
 import { throughHardware } from './geo/hardware';
 import { postCollisions, postsInOpenings, printedScrewWarnings } from './geo/fastening';
 import { createProgress } from 'maker-kit/ui/progress';
@@ -480,9 +480,9 @@ function caseNotices(one: AppState, labels: readonly (LabelRaster | null)[], hin
       hasHead(lidBuilt) &&
       lidBuilt.screw.head === 'counterbore' &&
       lidBuilt.head.depth !== null &&
-      headSeat(lidBuilt).depth > plate - HEAD_FLOOR
+      lidBuilt.head.depth > limits.depth + 1e-6
     ) {
-      out.push(said('warn.headDepthClamped', { max: (plate - HEAD_FLOOR).toFixed(1) }));
+      out.push(said('warn.headDepthClamped', { max: limits.depth.toFixed(1) }));
     }
     out.push(...postCollisions(spots, frame, zp, plate, lidBuilt, layout.boards).map(notice));
     // a through bolt's column runs the walls' whole height: the extras' openings may cut it too
@@ -490,6 +490,7 @@ function caseNotices(one: AppState, labels: readonly (LabelRaster | null)[], hin
     out.push(...postsInOpenings(spots, frame, zp, plate, lidBuilt, [...cutters, ...extras]).map(notice));
   }
   out.push(...throughNotes(one).map(notice));
+  out.push(...screwNotes(one).map(notice));
   out.push(...printedScrewWarnings(lidBuilt).map(notice));
   out.push(...extrasWarnings(one, shapeBuilt, layout, lidBuilt).map(notice));
   // a screw head on the lid: a label there keeps clear of it
@@ -896,7 +897,9 @@ function drawParts(): void {
   const parts: ScenePart[] = [];
   const captions: SceneCaption[] = [];
   const withBoards = showBody && viewBoards.checked;
-  const lidLift = showLid && mode === 'exploded' ? LIFT_MM : 0;
+  // a sunk head's boss hangs under the lid: the lid lifts clear of the body all the same
+  const reach = Math.max(0, ...cases.map((one) => bossReach(one.half ? halfState(built, one.half) : built)));
+  const lidLift = showLid && mode === 'exploded' ? LIFT_MM + reach : 0;
   /** per case: what a spot's holder is posed by — the case's pose, and the lid's lift when the lid holds it */
   const holders = new Map<Half | null, (holder: MessageSpot['holder']) => Affine>();
   for (const one of cases) {

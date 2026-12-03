@@ -19,7 +19,7 @@ import { catalogBoard } from '../boards/catalog';
 import type { Dims } from './face';
 import { faceFrame } from './face';
 import { bossDiameter } from './fasteners';
-import { postLength } from './fastening';
+import { lidPostReach } from './fastening';
 import type { LidState } from './lidSpec';
 import { postDiameter, throughAllowed } from './lidSpec';
 import type { Message, SpotBox } from './message';
@@ -505,12 +505,12 @@ function union(rects: readonly Rect[]): Rect | null {
  * the band the lid skirt occupies along the walls.
  */
 export function sideMargin(shape: ShapeState, lid: LidState): number {
-  return Math.max(shape.margin.side, lid.fit + lid.lip.t + 0.3, postRoom(lid));
+  return Math.max(shape.margin.side, lid.fit + lid.lip.t + 0.3, postRoom(shape, lid));
 }
 
 /** The room the corner posts take: a top or bottom lid on screws or magnets has a post in every vertical corner. */
-function postRoom(lid: LidState): number {
-  return lid.fastening !== 'snaps' && (lid.face === 'top' || lid.face === 'bottom') ? postDiameter(lid) + 0.5 : 0;
+function postRoom(shape: ShapeState, lid: LidState): number {
+  return lid.fastening !== 'snaps' && (lid.face === 'top' || lid.face === 'bottom') ? postDiameter(lid, plateOf(shape, lid.face)) + 0.5 : 0;
 }
 
 /**
@@ -536,7 +536,8 @@ export function placeBoards(input: LayoutInput): PlacedBoard[] {
  */
 export function lidBand(lid: LidState, shape: ShapeState): { x0: number; x1: number; y0: number; y1: number } {
   // posts reach their length (and a boss) into the body from the parting plane
-  const posts = lid.fastening !== 'snaps' ? postLength(lid) + postDiameter(lid) : 0;
+  const plate = plateOf(shape, lid.face);
+  const posts = lid.fastening !== 'snaps' ? lidPostReach(lid, plate) + postDiameter(lid, plate) : 0;
   // the lid takes at least the rounded corners of the walls (effectiveLid)
   const corner = shape.kind === 'cylinder' ? 0 : Math.max(0, shape.cornerR - shape.wall);
   const depth = Math.max(lid.depth, corner);
@@ -686,7 +687,7 @@ export function caseLayout(input: LayoutInput): CaseLayout {
       walls: board.walls.map((wall) => ({ ...wall, against: Math.abs(wall.line - inner[wall.side]) < 1e-6 })),
     }));
 
-  const margin = { floor: sideMargin(shape, input.lid), ceiling: hungMargin(shape, input.lid), posts: postRoom(input.lid) };
+  const margin = { floor: sideMargin(shape, input.lid), ceiling: hungMargin(shape, input.lid), posts: postRoom(shape, input.lid) };
 
   let frontH = shape.console.frontH;
   let backH = shape.console.backH;

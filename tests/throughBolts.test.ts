@@ -3,7 +3,7 @@
 // bolt's length and the pocket; the built columns, holes and pockets.
 
 import type { Manifold } from 'manifold-3d';
-import { BOLT_LENGTHS, throughBolt } from '../src/geo/bolts';
+import { throughBolt } from '../src/geo/bolts';
 import { buildCase } from '../src/geo/build';
 import type { CsgApi } from 'maker-kit/csg/manifold';
 import { initCSG, toManifold } from 'maker-kit/csg/manifold';
@@ -29,7 +29,7 @@ import {
   sanitizeLid,
   throughAllowed,
 } from '../src/geo/lidSpec';
-import { BOSS_WALL, NUT_CLEARANCE, SCREWS, THROUGH_CLEARANCE } from '../src/geo/fasteners';
+import { BOSS_WALL, NUT_CLEARANCE, SCREWS, SCREW_LENGTHS, THROUGH_CLEARANCE } from '../src/geo/fasteners';
 import { defaultState, sanitizeState } from '../src/state/schema';
 import type { AppState } from '../src/state/schema';
 import { lidControls } from '../src/ui/lidCard';
@@ -108,9 +108,9 @@ describe('where through bolts go', () => {
 describe('the column', () => {
   it('around the clearance hole with the nut on the face, around the nut pocket when recessed', () => {
     const surface = sanitizeLid({ fastening: 'through', screw: { size: 'M4' }, nut: { place: 'surface' } }, 'box');
-    expect(postDiameter(surface)).toBeCloseTo(SCREWS.M4.d + THROUGH_CLEARANCE + 2 * BOSS_WALL);
+    expect(postDiameter(surface, 2)).toBeCloseTo(SCREWS.M4.d + THROUGH_CLEARANCE + 2 * BOSS_WALL);
     const recessed = sanitizeLid({ fastening: 'through', screw: { size: 'M4' }, nut: { place: 'recessed', af: 8 } }, 'box');
-    expect(postDiameter(recessed)).toBeCloseTo(8 + NUT_CLEARANCE + 2 * BOSS_WALL);
+    expect(postDiameter(recessed, 2)).toBeCloseTo(8 + NUT_CLEARANCE + 2 * BOSS_WALL);
   });
 });
 
@@ -177,8 +177,13 @@ describe('the bolt’s length', () => {
     expect(bolt.out).toBeCloseTo(45 - 38 - SCREWS.M3.nutH);
   });
 
-  it('a counterbore never deeper than the plate less its floor', () => {
-    expect(throughBolt(lidWith({ place: 'surface' }), 2, 40).underHead).toBeCloseTo(-(2 - 0.6));
+  it('the table’s counterbore stays in the plate; the user’s goes as deep as asked (a boss under the plate)', () => {
+    const table = sanitizeLid({ fastening: 'through', screw: { size: 'M3', head: 'counterbore' }, nut: { place: 'surface' } }, 'box');
+    expect(throughBolt(table, 1.8, 40).underHead).toBeCloseTo(-(1.8 - 0.6));
+    expect(throughBolt(table, 1.8, 40).head.boss).toBeNull();
+    const bolt = throughBolt(lidWith({ place: 'surface' }), 2, 40);
+    expect(bolt.underHead).toBeCloseTo(-2);
+    expect(bolt.head.boss).toBeCloseTo(-(2 + 0.6));
   });
 
   it('a countersunk bolt is measured with its head, from the lid’s face', () => {
@@ -189,7 +194,7 @@ describe('the bolt’s length', () => {
     const bolt = throughBolt(lidWith({ place: 'surface' }), 4, 150);
     expect(bolt.standard).toBe(false);
     expect(bolt.length).toBeGreaterThanOrEqual(148 + SCREWS.M3.nutH);
-    expect(BOLT_LENGTHS[BOLT_LENGTHS.length - 1]).toBeLessThan(bolt.length);
+    expect(SCREW_LENGTHS[SCREW_LENGTHS.length - 1]).toBeLessThan(bolt.length);
   });
 });
 
